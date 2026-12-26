@@ -1,0 +1,6 @@
+apiVersion: v2
+name: ecomm-app
+description: Sample ordering service with PostgreSQL, Redis and simulated customers
+type: application
+version: 0.1.0
+appVersion: "1.0.0"

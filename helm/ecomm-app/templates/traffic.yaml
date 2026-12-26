@@ -1,0 +1,30 @@
+{{- if .Values.traffic.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: customers
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: customers}
+  template:
+    metadata:
+      labels: {app: customers}
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: customers
+          image: curlimages/curl:8.11.1
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              i=0
+              while true; do
+                i=$((i+1)); product=$((i % 3 + 1))
+                view=$(curl -s -m 5 -o /dev/null -w '%{http_code}' http://ecomm-app/api/products/$product)
+                buy=$(curl -s -m 5 -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' \
+                  -d "{\"productId\":$product,\"quantity\":1}" http://ecomm-app/api/orders)
+                echo "customer=$i product=$product view=$view order=$buy"
+                sleep {{ .Values.traffic.intervalSeconds }}
+              done
+{{- end }}

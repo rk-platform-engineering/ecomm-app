@@ -1,0 +1,23 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: ecomm-app
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/rk-platform-engineering/ecomm-app.git
+    targetRevision: main
+    path: helm/ecomm-app
+    helm:
+      valueFiles:
+        - values-minikube.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: ecomm
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

@@ -1,0 +1,37 @@
+name: Failure lab
+
+# Run by hand: Actions tab -> Failure lab -> Run workflow. Only changes Git; Argo CD deploys it.
+on:
+  workflow_dispatch:
+    inputs:
+      scenario:
+        description: What to deploy
+        type: choice
+        required: true
+        options: [wrong-image, wrong-db-password, cache-down, restore]
+
+concurrency:
+  group: ecomm-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  change:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set the scenario and commit
+        env:
+          SCENARIO: ${{ inputs.scenario }}
+        run: |
+          [ "$SCENARIO" = restore ] && SCENARIO=none
+          yq -i '.lab.scenario = strenv(SCENARIO)' helm/ecomm-app/values-minikube.yaml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add helm/ecomm-app/values-minikube.yaml
+          git diff --cached --quiet && { echo "Already in that state"; exit 0; }
+          git commit -m "lab: $SCENARIO"
+          git pull --rebase origin main
+          git push origin HEAD:main

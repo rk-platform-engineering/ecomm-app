@@ -1,0 +1,21 @@
+image:
+  repository: karavadir/ecomm-app
+  tag: "" # set by the build workflow in values-minikube.yaml
+  pullPolicy: IfNotPresent
+
+replicas: 2
+
+database:
+  name: ecomm
+  user: ecomm
+  # Demo value for a throwaway database on your own minikube. Never do this with real data:
+  # use a secret manager or Sealed Secrets there.
+  password: local-demo-only
+  storage: 1Gi
+
+traffic:
+  enabled: true # simulated customers, so there is always something in the logs
+  intervalSeconds: 3
+
+lab:
+  scenario: none # none | wrong-image | wrong-db-password | cache-down (set by the Failure lab workflow)
