@@ -1,3 +1,3 @@
 # Overrides for minikube. The build workflow rewrites image.tag on every push to main.
 image:
-  tag: ""
+  tag: "sha-89982c3"
