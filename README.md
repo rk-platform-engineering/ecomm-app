@@ -9,6 +9,8 @@ Spring Boot REST API, PostgreSQL, Redis cache and simulated customers.
 2. `POST /api/orders` takes stock and saves the order in one transaction.
 3. After the commit, the cached product is removed so the next read shows the new stock.
 
+The web page at `/` shows the products and the latest orders, and lets you order.
+
 Also: `GET /api/products`, `GET /api/orders` (latest 10). If Redis is down, the app keeps working
 from the database and logs a warning.
 

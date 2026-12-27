@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ecomm shop</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 640px; margin: 24px auto; padding: 0 12px; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 24px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #ddd; }
+  input { width: 60px; }
+  #message { min-height: 1.4em; }
+  .error { color: #b00020; }
+</style>
+</head>
+<body>
+<h1>Ecomm shop</h1>
+
+<h2>Products</h2>
+<table>
+  <thead><tr><th>Product</th><th>Price</th><th>In stock</th><th>Quantity</th><th></th></tr></thead>
+  <tbody id="products"></tbody>
+</table>
+<p id="message"></p>
+
+<h2>Latest orders</h2>
+<table>
+  <thead><tr><th>Order</th><th>Product</th><th>Quantity</th><th>Total</th><th>Time</th></tr></thead>
+  <tbody id="orders"></tbody>
+</table>
+
+<script>
+  const names = {};
+  const message = document.getElementById("message");
+
+  function say(text, isError) {
+    message.textContent = text;
+    message.className = isError ? "error" : "";
+  }
+
+  function row(values) {
+    const tr = document.createElement("tr");
+    for (const value of values) {
+      const td = document.createElement("td");
+      td.textContent = value;   // textContent, never innerHTML
+      tr.appendChild(td);
+    }
+    return tr;
+  }
+
+  async function getJson(url) {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(url + " answered " + response.status);
+    return response.json();
+  }
+
+  // Rows are created once, so a typed quantity survives the refresh
+  const rows = {};
+  async function loadProducts() {
+    for (const p of await getJson("/api/products")) {
+      names[p.id] = p.name;
+      if (!rows[p.id]) {
+        const tr = row([p.name, p.price.toFixed(2), ""]);
+        const quantity = document.createElement("input");
+        quantity.type = "number"; quantity.min = 1; quantity.max = 100; quantity.value = 1;
+        const button = document.createElement("button");
+        button.textContent = "Order";
+        button.onclick = () => order(p.id, Number(quantity.value), button);
+        for (const element of [quantity, button]) {
+          const td = document.createElement("td");
+          td.appendChild(element);
+          tr.appendChild(td);
+        }
+        document.getElementById("products").appendChild(tr);
+        rows[p.id] = tr;
+      }
+      rows[p.id].cells[2].textContent = p.stock;
+    }
+  }
+
+  async function loadOrders() {
+    const orders = await getJson("/api/orders");
+    document.getElementById("orders").replaceChildren(...orders.map(o =>
+      row(["#" + o.id, names[o.productId] || o.productId, o.quantity, o.total.toFixed(2),
+           new Date(o.createdAt).toLocaleTimeString()])));
+  }
+
+  async function refresh() {
+    try {
+      await loadProducts();
+      await loadOrders();
+      if (message.textContent.startsWith("Cannot reach")) say("");
+    } catch (error) {
+      say("Cannot reach the shop: " + error.message, true);
+    }
+  }
+
+  async function order(productId, quantity, button) {
+    button.disabled = true;
+    try {
+      const response = await fetch("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ productId, quantity })
+      });
+      const data = await response.json();
+      if (response.ok) say("Order #" + data.id + " placed for " + names[productId] + ".");
+      else say(data.error || "Order failed (" + response.status + ")", true);
+    } catch (error) {
+      say("Order failed: " + error.message, true);
+    }
+    button.disabled = false;
+    refresh();
+  }
+
+  refresh();
+  setInterval(refresh, 3000);
+</script>
+</body>
+</html>
