@@ -1,0 +1,64 @@
+name: Deploy to minikube
+
+# Runs on your own laptop (a self-hosted runner with the label "minikube"), because GitHub's
+# machines cannot reach minikube. It registers the app with Argo CD and waits for the rollout.
+# It never runs for pull requests.
+on:
+  workflow_run:
+    workflows: ["ecomm-app build and publish"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ecomm-deploy
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
+    runs-on: [self-hosted, minikube]
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Make sure this is minikube
+        run: |
+          $context = kubectl config current-context
+          if ($context -ne 'minikube') { throw "kubectl context is '$context', not 'minikube'" }
+
+      - name: Register with Argo CD and refresh
+        run: |
+          kubectl apply -f argocd/application.yaml
+          if ($LASTEXITCODE -ne 0) { throw 'could not register the application' }
+          kubectl -n argocd annotate application ecomm-app argocd.argoproj.io/refresh=hard --overwrite
+          if ($LASTEXITCODE -ne 0) { throw 'could not refresh the application' }
+
+      - name: Wait for the new version
+        run: |
+          $tag = (Select-String -Path helm/ecomm-app/values-minikube.yaml -Pattern 'tag:\s*"?([^"\s]+)').Matches[0].Groups[1].Value
+          foreach ($i in 1..60) {
+            $image = kubectl -n ecomm get deployment ecomm-app --ignore-not-found -o "jsonpath={.spec.template.spec.containers[0].image}"
+            if ($image -like "*:$tag") { break }
+            Start-Sleep -Seconds 5
+          }
+          if ($image -notlike "*:$tag") { throw "Argo CD has not applied $tag" }
+          kubectl -n ecomm rollout status deployment/ecomm-app --timeout=420s
+          if ($LASTEXITCODE -ne 0) { throw 'the new version did not become ready' }
+
+      - name: Show what is running
+        if: always()
+        run: |
+          kubectl -n argocd get application ecomm-app
+          kubectl -n ecomm get pods

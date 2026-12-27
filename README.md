@@ -22,6 +22,18 @@ from the database and logs a warning.
 
 After that, every push to `main` is built and deployed automatically.
 
+## Deploy from GitHub (self-hosted runner)
+
+`.github/workflows/deploy.yml` deploys after each successful build, or by hand from
+**Actions → Deploy to minikube → Run workflow**. It replaces step 4 above.
+
+One-time setup on your laptop: **Settings → Actions → Runners → New self-hosted runner → Windows**,
+run the commands GitHub shows, add the label `minikube`, then start it with `run.cmd`. Keep that
+window open. Do not install it as a service: the service account has no access to your kubectl.
+
+Security: a runner executes repository code on your laptop. On a public repository, set
+**Settings → Actions → General → Require approval for all external contributors** first.
+
 ## Watch it
 
 ```bash
