@@ -23,7 +23,7 @@
 </table>
 <p id="message"></p>
 
-<h2>Latest orders</h2>
+<h2>Latest orders <button id="refresh" type="button">Refresh</button></h2>
 <table>
   <thead><tr><th>Order</th><th>Product</th><th>Quantity</th><th>Total</th><th>Time</th></tr></thead>
   <tbody id="orders"></tbody>
@@ -114,7 +114,7 @@
   }
 
   refresh();
-  setInterval(refresh, 3000);
+  document.getElementById("refresh").onclick = refresh;
 </script>
 </body>
 </html>

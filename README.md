@@ -1,7 +1,8 @@
 # ecomm-app
 
 A small ordering service to practise running a real application on minikube:
-Spring Boot REST API, PostgreSQL, Redis cache and simulated customers.
+Spring Boot REST API, PostgreSQL and Redis cache. Simulated customers can be switched on with
+`traffic.enabled` in `values.yaml`.
 
 ## The use case: a customer places an order
 

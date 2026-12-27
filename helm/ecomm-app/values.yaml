@@ -14,7 +14,7 @@ database:
   storage: 1Gi
 
 traffic:
-  enabled: true # simulated customers, so there is always something in the logs
+  enabled: false # true = simulated customers order every few seconds (useful for log practice)
   intervalSeconds: 3
 
 lab:
